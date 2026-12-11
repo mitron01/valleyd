@@ -1,5 +1,11 @@
 # valleyd
 
+[![CI](https://github.com/mitron01/valleyd/actions/workflows/ci.yml/badge.svg)](https://github.com/mitron01/valleyd/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Rust 2024](https://img.shields.io/badge/Rust-2024%20edition-orange.svg)](./rust-toolchain.toml)
+[![Status: Pre-Alpha](https://img.shields.io/badge/status-pre--alpha-yellow.svg)](#status)
+
+<a id="status"></a>
 > **Status: Pre-Alpha / WIP — wire codecs pending live Stardew Valley 1.6.15 verification.**
 > The transport layer (`lidgren`), world simulation, storage backends, plugin API, Control API, and standalone server runtime are implemented and verified with offline unit, property, loopback, and load tests. Stardew Valley 1.6.15 wire codecs are provisional, isolated behind codec traits, and pending live client capture verification.
 
@@ -96,6 +102,16 @@ docker compose up -d
 ```
 
 By default, [`docker-compose.yml`](./docker-compose.yml) exposes Stardew Valley LAN UDP on port `24642/udp` and binds the Control API strictly to host loopback (`127.0.0.1:8080`).
+
+## How to Help
+
+`valleyd` is actively looking for early contributors and reviewers:
+
+- **Verify 1.6.15 wire codecs:** if you own a licensed copy of Stardew Valley 1.6.15, you can run `tools/schema-extractor` and `valleyd-proxy` locally and share clean-room observations (compression codec, wire IDs, `NetRoot` framing) without uploading any game files or raw captures.
+- **Review `crates/lidgren`:** feedback on the game-agnostic Lidgren.Network Gen3 Sans-I/O API ahead of publishing `lidgren` as a standalone crate on `crates.io`.
+- **Test builds & benchmarks:** run the offline test suite and 100-bot benchmark (`just bench`) on Linux, Windows, or macOS and report results.
+
+Check open [`help wanted` issues](https://github.com/mitron01/valleyd/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) or join [GitHub Discussions](https://github.com/mitron01/valleyd/discussions).
 
 ## Clean-Room Policy
 
