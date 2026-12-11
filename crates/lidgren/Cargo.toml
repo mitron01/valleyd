@@ -1,21 +1,37 @@
 [package]
 name = "lidgren"
-description = "Clean-room Lidgren.Network Gen3 UDP transport implementation in pure Rust."
-version.workspace = true
+description = "Clean-room Lidgren.Network Gen3 UDP transport (Sans-I/O + optional Tokio adapter) in pure Rust."
+version = "0.1.0-alpha.1"
 edition.workspace = true
 license.workspace = true
-publish.workspace = true
+publish = true
 repository.workspace = true
+homepage = "https://github.com/mitron01/valleyd/tree/main/crates/lidgren"
+readme = "README.md"
+keywords = ["lidgren", "udp", "sans-io", "networking", "gamedev"]
+categories = ["network-programming", "game-development"]
+include = ["Cargo.toml", "README.md", "src/**", "tests/**"]
+
+[features]
+default = ["tokio-udp"]
+tokio-udp = ["dep:tokio", "dep:tracing"]
 
 [dependencies]
 bytes.workspace = true
 thiserror.workspace = true
-tokio = { workspace = true, features = ["net", "time", "macros"] }
-tracing.workspace = true
+tokio = { workspace = true, features = ["net", "time", "macros"], optional = true }
+tracing = { workspace = true, optional = true }
 
 [dev-dependencies]
 proptest.workspace = true
 tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "time"] }
+
+[[test]]
+name = "udp_loopback"
+required-features = ["tokio-udp"]
+
+[package.metadata.docs.rs]
+all-features = true
 
 [lints]
 workspace = true

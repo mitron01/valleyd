@@ -3,6 +3,12 @@
 //! This crate is intentionally game-agnostic and implements Sans-I/O framing,
 //! reliable-ordered channels, fragmentation, ACKs, control messages, handshakes,
 //! provisional `ExpandMTU` negotiation, and transport-level DoS protections.
+//!
+//! Enable the default `tokio-udp` feature for the thin async `LidgrenServer` /
+//! `LidgrenClient` adapter over `tokio::net::UdpSocket`, or disable default features
+//! for a pure Sans-I/O dependency with zero Tokio requirement.
+
+#![forbid(unsafe_code)]
 
 pub mod ack;
 pub mod connection;
@@ -16,6 +22,7 @@ pub mod peer;
 pub mod rate_limit;
 pub mod reliable_ordered;
 pub mod sequence;
+#[cfg(feature = "tokio-udp")]
 pub mod udp;
 pub mod wire;
 
@@ -37,9 +44,9 @@ pub use control::{
     duration_to_lidgren_time, encode_control_frame,
 };
 pub use datagram::{DatagramConfig, MAX_MTU, MIN_MTU};
-pub use error::{
-    ConfigError, DecodeError, EncodeError, FragmentError, PeerError, ReliableError, UdpError,
-};
+#[cfg(feature = "tokio-udp")]
+pub use error::UdpError;
+pub use error::{ConfigError, DecodeError, EncodeError, FragmentError, PeerError, ReliableError};
 pub use fragment::{
     DEFAULT_MAX_CHUNKS_PER_GROUP, DEFAULT_MAX_FRAGMENT_GROUPS, DEFAULT_MAX_FRAGMENT_MESSAGE_BYTES,
     DEFAULT_MAX_TOTAL_FRAGMENT_BYTES, FragmentHeader, FragmentReassembler,
@@ -67,6 +74,7 @@ pub use reliable_ordered::{
 pub use sequence::{
     MAX_RELIABLE_SEQUENCE, SEQUENCE_HALF_MODULUS, SequenceNumber, relative_sequence_number,
 };
+#[cfg(feature = "tokio-udp")]
 pub use udp::{LidgrenClient, LidgrenServer};
 pub use wire::{
     DEFAULT_MAX_STRING_LEN, MAX_VARUINT32_LEN, decode_str, decode_string, decode_varuint32,

@@ -613,6 +613,7 @@ pub enum PeerError {
 
 /// Errors produced by the thin async `tokio::net::UdpSocket` adapter ([`crate::LidgrenServer`]
 /// and [`crate::LidgrenClient`]).
+#[cfg(feature = "tokio-udp")]
 #[derive(Debug, Error)]
 pub enum UdpError {
     /// Peer configuration validation failed.
