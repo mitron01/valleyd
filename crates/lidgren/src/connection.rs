@@ -332,7 +332,7 @@ impl ExpandMtuState {
                 }),
                 codec_cfg,
             )
-            && let Ok(dgram_cfg) = DatagramConfig::new(self.current_probe_mtu)
+            && let Ok(dgram_cfg) = DatagramConfig::new(frame.wire_len())
             && let Ok(wire) = dgram_cfg.encode_datagram(&[frame])
         {
             special_out.push(wire);

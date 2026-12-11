@@ -45,8 +45,9 @@ pub const EXPAND_MTU_MODERN_SUCCESS_ID: u8 = 143;
 /// Minimum wire size of an `ExpandMTURequest` frame (`FRAME_HEADER_LEN + 4` = `9` bytes).
 pub const MIN_EXPAND_MTU_SIZE: usize = FRAME_HEADER_LEN + 4;
 
-/// Maximum single-frame `ExpandMTU` target size representable by 16-bit `payload_bit_len` (`8_196` bytes).
-pub const MAX_EXPAND_MTU_SIZE: usize = FRAME_HEADER_LEN + MAX_BYTE_ALIGNED_PAYLOAD_LEN;
+/// Maximum single-frame `ExpandMTU` payload size representable by 16-bit `payload_bit_len`
+/// (`8_191` payload bytes, yielding an `8_196`-byte UDP datagram including the 5-byte header).
+pub const MAX_EXPAND_MTU_SIZE: usize = MAX_BYTE_ALIGNED_PAYLOAD_LEN;
 
 /// Provisional (Lidgren Gen3 revision-dependent wire IDs): strategy isolating `ExpandMTU` wire IDs
 /// (`140`/`141` vs `142`/`143` or custom) without altering [`NetMessageType::Unknown`];
@@ -686,10 +687,8 @@ fn encode_expand_mtu_request(
         });
     }
 
-    let payload_len = target_usize - FRAME_HEADER_LEN;
-    let mut buf = BytesMut::with_capacity(payload_len);
-    buf.put_u32_le(target_mtu);
-    buf.put_bytes(0, payload_len - 4);
+    let mut buf = BytesMut::with_capacity(target_usize);
+    buf.put_bytes(0, target_usize);
     Frame::new(NetMessageType::Unknown(request_id), 0, false, buf.freeze())
 }
 
@@ -735,26 +734,17 @@ fn decode_provisional_expand_mtu(
                 actual: frame.payload.len(),
             });
         }
-        let Some((&size_bytes, _)) = frame.payload.as_ref().split_first_chunk::<4>() else {
-            return Err(DecodeError::UnexpectedEof {
-                needed: 4,
-                available: frame.payload.len(),
-            });
-        };
-        let declared = u32::from_le_bytes(size_bytes);
-        let wire_len = frame.wire_len();
-        let declared_usize = usize::try_from(declared).unwrap_or(usize::MAX);
-        if declared_usize != wire_len
-            || !(MIN_EXPAND_MTU_SIZE..=MAX_EXPAND_MTU_SIZE).contains(&declared_usize)
-        {
+        let target_usize = frame.payload.len();
+        let target_u32 = u32::try_from(target_usize).unwrap_or(u32::MAX);
+        if !(MIN_EXPAND_MTU_SIZE..=MAX_EXPAND_MTU_SIZE).contains(&target_usize) {
             return Err(DecodeError::InvalidExpandMtuSize {
-                declared,
-                frame_wire_len: wire_len,
+                declared: target_u32,
+                frame_wire_len: frame.wire_len(),
             });
         }
         return Ok(Some(ControlMessage::ExpandMtuRequest(
             ExpandMtuRequestMessage {
-                target_mtu: declared,
+                target_mtu: target_u32,
             },
         )));
     }

@@ -751,7 +751,10 @@ fn expand_mtu_disabled_and_unsolicited_success_are_safely_ignored() {
             &cfg,
         )
         .unwrap();
-        let dgram = DatagramConfig::default().encode_datagram(&[frame]).unwrap();
+        let dgram = DatagramConfig::new(frame.wire_len())
+            .unwrap()
+            .encode_datagram(&[frame])
+            .unwrap();
         server.handle_datagram(t, CLIENT_ADDR, dgram);
     }
     assert!(server.poll(t).events.is_empty());

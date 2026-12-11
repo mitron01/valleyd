@@ -1,90 +1,43 @@
 # valleyd
 
 [![CI](https://github.com/mitron01/valleyd/actions/workflows/ci.yml/badge.svg)](https://github.com/mitron01/valleyd/actions/workflows/ci.yml)
+[![crates.io (lidgren)](https://img.shields.io/crates/v/lidgren.svg)](https://crates.io/crates/lidgren)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
-[![Rust 2024](https://img.shields.io/badge/Rust-2024%20edition-orange.svg)](./rust-toolchain.toml)
 [![Status: Pre-Alpha](https://img.shields.io/badge/status-pre--alpha-yellow.svg)](#status)
 
 <a id="status"></a>
-> **Status: Pre-Alpha / WIP — wire codecs pending live Stardew Valley 1.6.15 verification.**
-> The transport layer (`lidgren`), world simulation, storage backends, plugin API, Control API, and standalone server runtime are implemented and verified with offline unit, property, loopback, and load tests. Stardew Valley 1.6.15 wire codecs are provisional, isolated behind codec traits, and pending live client capture verification.
+> **Status: Pre-Alpha (WIP).**
+> - `crates/lidgren` (Lidgren.Network Gen3 UDP) is wire-tested in both directions against unmodified C# `Lidgren.Network.Core2 1.0.0` (handshake, `ReliableOrdered`, 24 KiB fragmentation, `Ping`/`Pong`, `ExpandMTU`, disconnect).
+> - Stardew Valley 1.6.15 game-layer codecs (`crates/sdv-protocol`) are **provisional and NOT yet verified against a live 1.6.15 client**. Live `NetFields` / `SaveSerializer` XML compatibility is the next major milestone.
 
-Clean-room (**MIT**) standalone multiplayer server **engine & platform** for **Stardew Valley 1.6.15**, written in pure **Rust** from scratch — including a custom Sans-I/O Lidgren Gen3 UDP transport.
+Experimental MIT-licensed standalone multiplayer server engine for **Stardew Valley 1.6.15**, written in Rust (`unsafe_code = "forbid"`). No copyrighted game binaries, assets, or decompiled code are included in this repository.
 
-## Highlights
-
-- **Vanilla Stardew Valley 1.6.15 first:** targets standard LAN UDP (`24642`) connections without requiring client-side mods.
-- **Universal server platform:** clean authoritative core without hardcoded game modes, supporting both small friend servers (single binary + embedded SQLite) and larger public servers (PostgreSQL + Docker Compose + Control REST/WebSocket API + Prometheus `/metrics`).
-- **Extensible server-side Plugin API:** Sans-I/O Rust Plugin API v1 with lifecycle management, 6-priority `EventBus` (`Cancel`/`Modify`/`Monitor`), typed hierarchical commands, hierarchical permissions, virtual-time scheduler, isolated KV/PDC storage, and custom SMAPI channels (planned future WebAssembly Component Model and Lua adapters).
-- **Optional SMAPI support:** configurable admission policy (`vanilla_only`, `allow_smapi`, `require_mods`) with `ModContext (255)` and `ModMessage (254)` routing.
-- **Safety & determinism:** `#![forbid(unsafe_code)]`, strict Clippy lints, Sans-I/O state machines, `O(k)` per-location AOI routing, delta validation/rollback, and transport-level rate limiting and anti-amplification guards.
-
-## Workspace Layout
+## Workspace layout
 
 | Path | Description |
 | :--- | :--- |
-| `crates/lidgren` | Reusable, game-agnostic clean-room **Lidgren.Network Gen3** Sans-I/O + async UDP transport (`MTU = 1200`, `ReliableOrdered`, fragmentation, handshake, rate limiting). |
-| `crates/sdv-protocol` | Stardew Valley 1.6.15 wire envelopes, `.NET` binary codecs, compression (`flate2`), `Netcode` (`NetRoot` XML & `NetFields` `BitArray` deltas), chat with Cyrillic `LanguageCode::Ru` detection, SMAPI `254`/`255`, `.vcap` capture format, and `MockClient`. |
-| `crates/valleyd-proxy` | Local Lidgren MITM proxy and `.vcap` capture utility (`record`, `inspect`, `replay`). |
-| `crates/valleyd-world` | Authoritative world simulation, `O(k)` location AOI router and interior instances, `WorldClock`, AFK-resilient day-sync barriers, delta validation/rollback, `StorageBackend` (SQLite + PostgreSQL), autosave, starter world generator, and local XML save importer. |
-| `crates/valleyd-plugin` | Universal server-side Plugin API v1 (`Plugin`, `EventBus`, `CommandRegistry`, `PermissionProvider`, `PluginScheduler`, `PluginStorage`, `CustomChannelRegistry`). |
-| `crates/valleyd-api` | Isolated HTTP REST + WebSocket Control API (`axum`), RBAC + Argon2id authentication, OpenAPI 3.1 spec, and Prometheus `/metrics` (loopback-only by default). |
-| `crates/valleyd-server` | Standalone `valleyd` server binary (`server.toml` + `VALLEYD_*` env, CLI, interactive console, graceful shutdown, offline load & security benchmark harness). |
-| `examples/` | Reference plugins built on `valleyd-plugin` (`example-greeter`, `example-essentials`). |
-| `tools/schema-extractor` | Standalone .NET 8 metadata inspection utility (`MetadataLoadContext`) to extract `protocol_1.6.15.json` from a local licensed Stardew Valley installation without executing or decompiling game code (see [`tools/schema-extractor/README.md`](./tools/schema-extractor/README.md)). |
+| `crates/lidgren` | Game-agnostic Lidgren.Network Gen3 UDP transport (Sans-I/O core + optional `tokio-udp` adapter). Also published on [crates.io](https://crates.io/crates/lidgren). |
+| `crates/sdv-protocol` | Provisional Stardew Valley 1.6.15 wire envelopes, `.NET` binary codecs, compression (`flate2`), `Netcode` (`NetRoot` XML & `NetFields` `BitArray` deltas), chat (`LanguageCode::Ru` detection), SMAPI `254`/`255`, `.vcap` capture format, and `MockClient`. |
+| `crates/valleyd-proxy` | Local Lidgren MITM proxy and `.vcap` inspector/replayer (`record`, `inspect`, `replay`). |
+| `crates/valleyd-world` | Authoritative world state, per-location `O(k)` AOI router and interior instances, `WorldClock`, day-sync barriers, delta validation/rollback, `StorageBackend` (`sqlx`: SQLite + PostgreSQL), autosave, starter world generator, and local XML save importer. |
+| `crates/valleyd-plugin` | Server-side Rust Plugin API v1 (`Plugin`, 6-priority `EventBus`, typed `CommandRegistry`, `PermissionProvider`, virtual-time `PluginScheduler`, isolated KV/PDC `PluginStorage`, SMAPI `CustomChannelRegistry`). |
+| `crates/valleyd-api` | Isolated HTTP REST + WebSocket Control API (`axum`), Argon2id + RBAC auth, OpenAPI 3.1, and Prometheus `/metrics` (loopback-only by default). |
+| `crates/valleyd-server` | Standalone `valleyd` binary (`server.toml` + `VALLEYD_*` env, CLI, interactive console, graceful shutdown, offline synthetic bot load & flood benchmark harness). |
+| `examples/` | Runnable offline examples built on `valleyd-plugin` (`example-greeter`, `example-essentials`). |
+| `tools/schema-extractor` | Local .NET 8 `MetadataLoadContext` inspector to extract `protocol_1.6.15.json` from a local licensed Stardew Valley install without running or decompiling game code (outputs gitignored). |
 
-For crate dependency boundaries and design details, see [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md).
+See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) for crate dependency boundaries.
 
-## Plugin Examples
-
-Two reference plugins demonstrate the Rust Plugin API v1 offline without requiring a live game client:
-
-- **`example-greeter`** ([`examples/example-greeter/`](./examples/example-greeter/)): lifecycle hooks, `PlayerJoin` / `ChatMessage` event handling, `/motd` and `/greet` commands, KV + player PDC persistence, and periodic announcements via `PluginScheduler`.
-- **`example-essentials`** ([`examples/example-essentials/`](./examples/example-essentials/)): plugin dependency ordering, multi-priority `EventBus` hooks (`PlayerWarp`, `LocationDeltaValidate`, `DayTransition`), `/ping`, `/warp`, `/home`, `/kick` commands, delayed teleports, and a typed JSON SMAPI `CustomChannel`.
-
-Run them with Cargo:
+## Plugin examples
 
 ```bash
 cargo run -p valleyd-plugin --example example-greeter
 cargo run -p valleyd-plugin --example example-essentials
 ```
 
-## Build & Run
+## Build & test
 
-### Prerequisites
-
-- Rust toolchain (`stable`, edition 2024 — see [`rust-toolchain.toml`](./rust-toolchain.toml))
-- Optional developer tooling: [`just`](https://github.com/casey/just), [`cargo-nextest`](https://nexte.st/), [`cargo-deny`](https://embarkstudios.github.io/cargo-deny/), [`gitleaks`](https://github.com/gitleaks/gitleaks), [`lefthook`](https://github.com/evilmartians/lefthook)
-
-### Building and Running with Cargo
-
-```bash
-# Build the standalone server binary
-cargo build --release -p valleyd-server
-
-# Validate the example configuration
-cargo run -p valleyd-server -- check-config --config server.toml.example
-
-# Initialize a starter world and run with SQLite
-cp server.toml.example server.toml
-cargo run -p valleyd-server -- world init --config server.toml
-cargo run -p valleyd-server -- start --config server.toml
-```
-
-Every setting in [`server.toml.example`](./server.toml.example) can also be overridden through `VALLEYD_*` environment variables.
-
-### Development Tasks (`just`)
-
-```bash
-just --list        # list available recipes
-just setup-hooks   # install git hooks via lefthook
-just quick         # fmt-check + clippy (-D warnings) + nextest
-just check         # quick + doctests + rustdoc (-D warnings)
-just bench         # run release-mode offline load & security benchmark suite
-just ci            # check + cargo-deny + gitleaks
-```
-
-Without `just`, run the Cargo equivalents directly:
+Requires Rust stable (edition 2024, see [`rust-toolchain.toml`](./rust-toolchain.toml)).
 
 ```bash
 cargo fmt --all -- --check
@@ -93,34 +46,42 @@ cargo test --workspace --all-features
 RUSTDOCFLAGS="-D warnings" cargo doc --workspace --no-deps --all-features
 ```
 
+With [`just`](https://github.com/casey/just), `cargo-nextest`, `cargo-deny`, and `gitleaks`:
+
+```bash
+just quick   # fmt-check + clippy + nextest
+just check   # quick + doctest + rustdoc
+just bench   # release-mode offline synthetic bot load & flood benchmark
+just ci      # check + cargo-deny + gitleaks
+```
+
+### Running the server locally
+
+```bash
+cp server.toml.example server.toml
+cargo run -p valleyd-server -- check-config --config server.toml
+cargo run -p valleyd-server -- world init --config server.toml
+cargo run -p valleyd-server -- start --config server.toml
+```
+
 ### Docker Compose (PostgreSQL + `valleyd`)
 
 ```bash
 cp .env.example .env
-# Edit .env and set a strong POSTGRES_PASSWORD
+# Edit .env and set POSTGRES_PASSWORD
 docker compose up -d
 ```
 
-By default, [`docker-compose.yml`](./docker-compose.yml) exposes Stardew Valley LAN UDP on port `24642/udp` and binds the Control API strictly to host loopback (`127.0.0.1:8080`).
+[`docker-compose.yml`](./docker-compose.yml) exposes `24642/udp` and binds the Control API to `127.0.0.1:8080`.
 
-## How to Help
+## Repository asset policy
 
-`valleyd` is actively looking for early contributors and reviewers:
-
-- **Verify 1.6.15 wire codecs:** if you own a licensed copy of Stardew Valley 1.6.15, you can run `tools/schema-extractor` and `valleyd-proxy` locally and share clean-room observations (compression codec, wire IDs, `NetRoot` framing) without uploading any game files or raw captures.
-- **Review `crates/lidgren`:** feedback on the game-agnostic Lidgren.Network Gen3 Sans-I/O API ahead of publishing `lidgren` as a standalone crate on `crates.io`.
-- **Test builds & benchmarks:** run the offline test suite and 100-bot benchmark (`just bench`) on Linux, Windows, or macOS and report results.
-
-Check open [`help wanted` issues](https://github.com/mitron01/valleyd/issues?q=is%3Aissue+is%3Aopen+label%3A%22help+wanted%22) or join [GitHub Discussions](https://github.com/mitron01/valleyd/discussions).
-
-## Clean-Room Policy
-
-This repository is strictly clean-room and contains **zero** copyrighted game assets, `.dll`/`.xnb`/`.exe`/`.pdb` binaries, decompiled source code, save files, local databases, raw traffic captures (`.pcap`/`.vcap`), or extracted `protocol_*.json` schemas. All such files are excluded by `.gitignore` and enforced by automated tests in [`crates/valleyd-server/tests/workspace_invariants.rs`](./crates/valleyd-server/tests/workspace_invariants.rs).
+This repository contains no copyrighted game assets, `.dll`/`.xnb`/`.exe`/`.pdb` binaries, decompiled game code, save files, local databases, raw traffic captures (`.pcap`/`.vcap`), or extracted `protocol_*.json` files. These exclusions are enforced by `.gitignore` and [`crates/valleyd-server/tests/workspace_invariants.rs`](./crates/valleyd-server/tests/workspace_invariants.rs).
 
 See [`CONTRIBUTING.md`](./CONTRIBUTING.md) before opening a pull request.
 
 ## License
 
-Licensed under the [MIT License](./LICENSE).
+MIT License ([LICENSE](./LICENSE)).
 
-*Stardew Valley is a trademark of ConcernedApe LLC. `valleyd` is an independent, unofficial clean-room project and is not affiliated with or endorsed by ConcernedApe LLC.*
+*Unofficial project, not affiliated with or endorsed by ConcernedApe LLC. Stardew Valley is a trademark of ConcernedApe LLC.*

@@ -10,7 +10,6 @@ use std::time::Duration;
 
 use bytes::Bytes;
 
-use crate::DEFAULT_MTU;
 use crate::connection::{
     Connection, ConnectionInfo, ConnectionPollOutcome, ConnectionStatus, DisconnectReason,
     ExpandMtuConfig,
@@ -31,6 +30,7 @@ use crate::rate_limit::{
 };
 use crate::reliable_ordered::ReliableOrderedConfig;
 use crate::wire::{DEFAULT_MAX_STRING_LEN, encoded_varuint32_len};
+use crate::{DEFAULT_MAX_RECEIVE_MTU, DEFAULT_MTU};
 
 /// Minimum valid initial MTU for a Lidgren peer (must fit standard control frames).
 pub const MIN_PEER_MTU: usize = 64;
@@ -75,6 +75,7 @@ pub struct PeerConfig {
     local_unique_id: i64,
     local_hail: Bytes,
     initial_mtu: usize,
+    max_receive_mtu: Option<usize>,
     max_connections: usize,
     max_pending_handshakes: usize,
     handshake_retry_interval: Duration,
@@ -131,6 +132,7 @@ impl PeerConfig {
             local_unique_id,
             local_hail: Bytes::new(),
             initial_mtu: DEFAULT_MTU,
+            max_receive_mtu: None,
             max_connections: DEFAULT_MAX_CONNECTIONS,
             max_pending_handshakes: DEFAULT_MAX_PENDING_HANDSHAKES,
             handshake_retry_interval: DEFAULT_HANDSHAKE_RETRY_INTERVAL,
@@ -280,7 +282,7 @@ impl PeerConfig {
         Ok(())
     }
 
-    /// Sets the initial UDP MTU (`MIN_PEER_MTU..=MAX_MTU`).
+    /// Sets the initial outbound UDP MTU (`MIN_PEER_MTU..=MAX_MTU`).
     ///
     /// # Errors
     ///
@@ -294,6 +296,26 @@ impl PeerConfig {
             });
         }
         self.initial_mtu = mtu;
+        Ok(self)
+    }
+
+    /// Sets an explicit maximum incoming UDP datagram size (`MIN_PEER_MTU..=MAX_MTU`).
+    ///
+    /// When unset, [`LidgrenPeer`] accepts incoming datagrams up to at least
+    /// [`DEFAULT_MAX_RECEIVE_MTU`] (`1408` bytes, matching upstream C# `Lidgren.Network`).
+    ///
+    /// # Errors
+    ///
+    /// Returns [`ConfigError::InvalidMtu`] if `max_receive_mtu` is out of range.
+    pub fn with_max_receive_mtu(mut self, max_receive_mtu: usize) -> Result<Self, ConfigError> {
+        if !(MIN_PEER_MTU..=MAX_MTU).contains(&max_receive_mtu) {
+            return Err(ConfigError::InvalidMtu {
+                mtu: max_receive_mtu,
+                min: MIN_PEER_MTU,
+                max: MAX_MTU,
+            });
+        }
+        self.max_receive_mtu = Some(max_receive_mtu);
         Ok(self)
     }
 
@@ -649,13 +671,25 @@ impl PeerConfig {
             .with_expand_mtu_mode(self.expand_mtu.mode())
     }
 
-    fn receive_datagram_config(&self) -> Result<DatagramConfig, ConfigError> {
-        let max_rx = if self.expand_mtu.mode().is_enabled() {
-            self.initial_mtu.max(self.expand_mtu.max_mtu())
+    /// Returns the effective maximum incoming UDP datagram size accepted by this peer.
+    #[must_use]
+    pub fn max_receive_mtu(&self) -> usize {
+        let base = self
+            .max_receive_mtu
+            .unwrap_or_else(|| self.initial_mtu.max(DEFAULT_MAX_RECEIVE_MTU));
+        let expanded = if self.expand_mtu.mode().is_enabled() {
+            self.expand_mtu
+                .max_mtu()
+                .saturating_add(FRAME_HEADER_LEN)
+                .min(MAX_MTU)
         } else {
-            self.initial_mtu
+            0
         };
-        DatagramConfig::new(max_rx)
+        base.max(self.initial_mtu).max(expanded)
+    }
+
+    fn receive_datagram_config(&self) -> Result<DatagramConfig, ConfigError> {
+        DatagramConfig::new(self.max_receive_mtu())
     }
 }
 

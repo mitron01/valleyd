@@ -1,41 +1,50 @@
 # lidgren
 
-> **Status: Pre-Alpha (`0.1.0-alpha.1`)** — Tested end-to-end against the Lidgren Gen3 specification with unit tests, `proptest` fuzzing, a lossy network simulator, and UDP loopback tests. Cross-interop testing against the reference C# `Lidgren.Network` library is still in progress.
+Pure Rust implementation of the **Lidgren.Network Gen3** UDP transport (`#![forbid(unsafe_code)]`, MIT). Built as a Sans-I/O state machine on virtual `Duration` timestamps with an optional `tokio::net::UdpSocket` driver.
 
-Clean-room (**MIT**), game-agnostic **Lidgren.Network Gen3** UDP transport implementation in pure Rust (`#![forbid(unsafe_code)]`), structured around a deterministic **Sans-I/O** state machine with an optional `tokio::net::UdpSocket` adapter.
+Status: `0.1.0-alpha.2` (pre-alpha).
 
-## Features
+## Interop status
 
-- **5-byte bit-packed framing & multi-frame datagrams** (`DEFAULT_MTU = 1200`, bit-exact `payload_bit_len`, lossless `NetMessageType::Unknown(u8)`).
-- **`ReliableOrdered` channels `0..=31`** (`seq mod 1024`, 64-slot sliding window, O(1) inline `[u64; 16]` ACK bitmap, ACK batching `134`, backpressure queue, exponential retransmit backoff).
-- **4x LEB128 fragmentation & DoS-bounded reassembly** (`Fragmenter` / `FragmentReassembler`) running strictly after ordered delivery, with 4 pre-allocation memory and chunk limits (`max_groups`, `max_message_bytes`, `max_total_buffered_bytes`, `max_chunks_per_group`).
-- **3-way handshake, heartbeats/RTT, disconnect & configurable `ExpandMTU`** (`ExpandMtuMode`: `Disabled`, `Legacy140_141`, `Modern142_143`, `Custom`).
-- **Transport-level flood & anti-amplification guards** (`IpRateLimiter` with bounded IP tracking, global `DiscoveryResponse` budget, and pending-handshake memory cap).
-- **Pure Sans-I/O core** operating strictly on virtual `Duration` timestamps — zero sockets and zero wall-clock calls inside the protocol core.
+Tested on UDP loopback in both directions against unmodified C# `Lidgren.Network.Core2 1.0.0` (`NetClient <-> LidgrenServer` and `LidgrenClient <-> NetServer`):
 
-*Not yet implemented in `0.1.0-alpha.1`: `Unreliable`/`UnreliableSequenced` user delivery in `LidgrenPeer`, encryption, and NAT punchthrough.*
+- `Discovery` (`136`) and `DiscoveryResponse` (`137`)
+- 3-way handshake (`131`/`132`/`133`) with opaque `hail` payload
+- `ReliableOrdered` channels (tested on ch 0 and ch 5) and `Acknowledge` batches (`134`)
+- 24 KiB fragmented transfer (`4x LEB128` fragment header) in both directions, including default Rust outbound MTU (`1200`) against default C# MTU (`1408`)
+- `Ping` (`129`) / `Pong` (`130`) heartbeats and RTT estimation
+- `ExpandMTURequest` (`140`) / `ExpandMTUSuccess` (`141`) negotiation
+- Graceful `Disconnect` (`135`)
 
-## Cargo Features
+## Implemented subset
 
-| Feature | Default | Description |
-| :--- | :---: | :--- |
-| `tokio-udp` | Yes | Enables the thin async `tokio::net::UdpSocket` driver (`LidgrenServer`, `LidgrenClient`, `UdpError`). |
+- 5-byte frame framing and multi-frame UDP datagrams (`DEFAULT_MTU = 1200`, `DEFAULT_MAX_RECEIVE_MTU = 1408`, bit-exact `payload_bit_len`, lossless `NetMessageType::Unknown(u8)`)
+- All 32 `ReliableOrdered` channels (`0..=31`, `seq mod 1024`, 64-slot sliding window, ACK batching, bounded send queue, exponential retransmit backoff)
+- `Fragmenter` / `FragmentReassembler` after ordered delivery, with pre-allocation caps on active groups, per-message size, total buffered bytes, and chunk count
+- Handshake, heartbeats, disconnect, and configurable `ExpandMTU` (`ExpandMtuMode`)
+- Bounded per-IP token buckets (`IpRateLimiter`), global `DiscoveryResponse` budget, and pending-handshake memory cap
 
-Use pure Sans-I/O with **zero Tokio/tracing dependencies** (only `bytes` and `thiserror`):
+Not implemented yet: `Unreliable` / `UnreliableSequenced` user delivery in `LidgrenPeer`, encryption, and NAT punchthrough.
+
+## Cargo features
+
+- `tokio-udp` (enabled by default): enables `LidgrenServer`, `LidgrenClient`, and `UdpError` over `tokio::net::UdpSocket` + `tracing`.
+
+For pure Sans-I/O with only `bytes` and `thiserror`:
 
 ```toml
 [dependencies]
-lidgren = { version = "0.1.0-alpha.1", default-features = false }
+lidgren = { version = "0.1.0-alpha.2", default-features = false }
 ```
 
-Use with the included Tokio UDP adapter:
+With the Tokio UDP adapter:
 
 ```toml
 [dependencies]
-lidgren = "0.1.0-alpha.1"
+lidgren = "0.1.0-alpha.2"
 ```
 
-## Quick Example (Sans-I/O)
+## Example (Sans-I/O)
 
 ```rust
 use std::net::SocketAddr;
@@ -44,19 +53,16 @@ use bytes::Bytes;
 use lidgren::{LidgrenPeer, PeerConfig};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let server_cfg = PeerConfig::server("MyGame", 1)?;
-    let client_cfg = PeerConfig::client("MyGame", 2)?;
-
-    let mut server = LidgrenPeer::new(server_cfg)?;
-    let mut client = LidgrenPeer::new(client_cfg)?;
+    let mut server = LidgrenPeer::new(PeerConfig::server("MyGame", 1)?)?;
+    let mut client = LidgrenPeer::new(PeerConfig::client("MyGame", 2)?)?;
 
     let server_addr: SocketAddr = "127.0.0.1:24642".parse()?;
     let client_addr: SocketAddr = "127.0.0.1:40000".parse()?;
+    let now = Duration::ZERO;
 
-    let now = Duration::from_secs(0);
     let out = client.connect(now, server_addr, Bytes::new())?;
     for datagram in out.datagrams {
-        let _server_out = server.handle_datagram(now, client_addr, datagram.payload);
+        let _ = server.handle_datagram(now, client_addr, datagram.payload);
     }
     Ok(())
 }
@@ -64,4 +70,4 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 ## License
 
-Licensed under the [MIT License](https://github.com/mitron01/valleyd/blob/main/LICENSE).
+MIT. See [LICENSE](https://github.com/mitron01/valleyd/blob/main/LICENSE).

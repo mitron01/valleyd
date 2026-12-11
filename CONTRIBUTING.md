@@ -2,13 +2,13 @@
 
 Thank you for your interest in contributing to `valleyd`!
 
-## Clean-Room Policy (Mandatory)
+## Repository Asset Policy (Mandatory)
 
-`valleyd` is a strictly **clean-room** open-source project under the MIT License. All contributions must comply with the following rules:
+This repository must never contain copyrighted game files or derived game source code. All contributions must follow these rules:
 
 - **Never commit or submit** copyrighted game assets or binaries (`.dll`, `.xnb`, `.exe`, `.pdb`), decompiled game code, save files (`.sav`), local databases (`.db`, `.sqlite*`), raw traffic dumps (`.pcap`, `.pcapng`, `.vcap`), or extracted `protocol_*.json` schemas.
 - **Never copy** decompiled C# code or proprietary data tables from Stardew Valley into code, comments, or tests.
-- Protocol behavior must be implemented from clean-room specifications, black-box observation, or locally extracted metadata schemas that stay strictly outside version control.
+- Protocol behavior must be implemented from open specifications, black-box observation, or locally extracted metadata schemas that stay strictly outside version control.
 - Automated checks in `crates/valleyd-server/tests/workspace_invariants.rs` reject forbidden extensions, filenames, and directories.
 
 ## Architecture & Code Standards

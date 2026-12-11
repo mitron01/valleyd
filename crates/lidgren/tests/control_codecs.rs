@@ -173,7 +173,7 @@ fn provisional_expand_mtu_modes_preserve_unknown_framing_and_wire_ids() {
     assert_eq!(EXPAND_MTU_MODERN_REQUEST_ID, 142);
     assert_eq!(EXPAND_MTU_MODERN_SUCCESS_ID, 143);
     assert_eq!(MIN_EXPAND_MTU_SIZE, FRAME_HEADER_LEN + 4);
-    assert_eq!(MAX_EXPAND_MTU_SIZE, FRAME_HEADER_LEN + 8_191);
+    assert_eq!(MAX_EXPAND_MTU_SIZE, 8_191);
 
     for raw in 140..=143 {
         assert_eq!(NetMessageType::from_wire(raw), NetMessageType::Unknown(raw));
@@ -195,9 +195,9 @@ fn provisional_expand_mtu_modes_preserve_unknown_framing_and_wire_ids() {
             req_frame.header.message_type,
             NetMessageType::Unknown(req_id)
         );
-        assert_eq!(req_frame.wire_len(), 1472);
-        assert_eq!(&req_frame.payload[..4], &1472u32.to_le_bytes());
-        assert!(req_frame.payload[4..].iter().all(|&b| b == 0));
+        assert_eq!(req_frame.payload.len(), 1472);
+        assert_eq!(req_frame.wire_len(), FRAME_HEADER_LEN + 1472);
+        assert!(req_frame.payload.iter().all(|&b| b == 0));
         assert_eq!(decode_control_frame(&req_frame, &cfg).unwrap(), Some(req));
 
         let ok = ControlMessage::ExpandMtuSuccess(ExpandMtuSuccessMessage {
@@ -219,6 +219,37 @@ fn provisional_expand_mtu_modes_preserve_unknown_framing_and_wire_ids() {
             None
         );
     }
+
+    // Real C# Lidgren.Network Gen3 wire vectors (1760-byte ExpandMTURequest + ExpandMTUSuccess):
+    let legacy_cfg = ControlCodecConfig::default()
+        .with_expand_mtu_mode(ExpandMtuMode::Legacy140_141)
+        .unwrap();
+    let mut cs_req_wire = vec![0x8c, 0x00, 0x00, 0x00, 0x37];
+    cs_req_wire.resize(5 + 1760, 0x00);
+    let cs_req_frames = lidgren::DatagramConfig::new(2048)
+        .unwrap()
+        .decode_datagram(Bytes::from(cs_req_wire))
+        .unwrap();
+    assert_eq!(cs_req_frames.len(), 1);
+    assert_eq!(
+        decode_control_frame(&cs_req_frames[0], &legacy_cfg).unwrap(),
+        Some(ControlMessage::ExpandMtuRequest(ExpandMtuRequestMessage {
+            target_mtu: 1760
+        }))
+    );
+
+    let cs_ok_wire = Bytes::from_static(&[0x8d, 0x00, 0x00, 0x20, 0x00, 0xe0, 0x06, 0x00, 0x00]);
+    let cs_ok_frames = lidgren::DatagramConfig::new(2048)
+        .unwrap()
+        .decode_datagram(cs_ok_wire)
+        .unwrap();
+    assert_eq!(cs_ok_frames.len(), 1);
+    assert_eq!(
+        decode_control_frame(&cs_ok_frames[0], &legacy_cfg).unwrap(),
+        Some(ControlMessage::ExpandMtuSuccess(ExpandMtuSuccessMessage {
+            confirmed_mtu: 1760
+        }))
+    );
 }
 
 #[test]
@@ -400,21 +431,18 @@ fn control_codec_enforces_payload_caps_and_expand_mtu_bounds() {
         Err(EncodeError::ControlPayloadTooLarge { len: 9, max: 8 })
     ));
 
-    let mut bad_mtu_payload = BytesMut::new();
-    bad_mtu_payload.put_u32_le(1500);
-    bad_mtu_payload.put_bytes(0, 20);
     let bad_mtu_frame = Frame::new(
         NetMessageType::Unknown(EXPAND_MTU_MODERN_REQUEST_ID),
         0,
         false,
-        bad_mtu_payload.freeze(),
+        Bytes::from(vec![0u8; 8]),
     )
     .unwrap();
     assert!(matches!(
         decode_control_frame(&bad_mtu_frame, &cfg),
         Err(DecodeError::InvalidExpandMtuSize {
-            declared: 1500,
-            frame_wire_len: 29
+            declared: 8,
+            frame_wire_len: 13
         })
     ));
 

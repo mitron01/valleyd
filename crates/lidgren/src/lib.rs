@@ -81,8 +81,12 @@ pub use wire::{
     encode_string, encode_varuint32, encoded_varuint32_len,
 };
 
-/// Default MTU used by Lidgren Gen3 peers.
+/// Default conservative outbound MTU used by Lidgren Gen3 peers (`1200` bytes).
 pub const DEFAULT_MTU: usize = 1200;
+
+/// Default maximum incoming UDP datagram size accepted by [`LidgrenPeer`] (`1408` bytes),
+/// matching upstream C# `Lidgren.Network` `kDefaultMTU` for out-of-the-box interop.
+pub const DEFAULT_MAX_RECEIVE_MTU: usize = 1408;
 
 /// Sequence number modulus (`mod 1024`, 15-bit header field) for reliable channels.
 pub const SEQUENCE_MODULUS: u16 = 1024;

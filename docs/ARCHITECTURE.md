@@ -1,6 +1,6 @@
 # valleyd Architecture
 
-This document summarizes the workspace crate graph, dependency boundaries, Sans-I/O execution model, and clean-room invariants enforced across `valleyd`.
+This document summarizes the workspace crate graph, dependency boundaries, Sans-I/O execution model, and repository safety invariants enforced across `valleyd`.
 
 ## Crate Graph & Dependency Boundaries
 
@@ -24,7 +24,7 @@ The workspace dependency DAG is enforced automatically by [`crates/valleyd-serve
 
 | Crate | Allowed Internal Dependencies | Responsibility |
 | :--- | :--- | :--- |
-| `lidgren` | *(none)* | Strictly game-agnostic Lidgren.Network Gen3 UDP transport (`MTU = 1200`, 5-byte frame header, `ReliableOrdered` channel 0 with `seq mod 1024` and window 64, ACK batches, 4x LEB128 fragmentation, handshake, per-IP rate limits, anti-amplification). |
+| `lidgren` | *(none)* | Game-agnostic Lidgren.Network Gen3 UDP transport (`DEFAULT_MTU = 1200`, `DEFAULT_MAX_RECEIVE_MTU = 1408`, 5-byte frame header, all 32 `ReliableOrdered` channels with `seq mod 1024` and window 64, ACK batches, 4x LEB128 fragmentation, handshake, `ExpandMTU` `140`/`141`, per-IP rate limits, anti-amplification). |
 | `sdv-protocol` | *(none)* | Pure byte-level Stardew Valley 1.6.15 wire codecs: `OutgoingMessage` envelopes, `.NET BinaryReader`/`BinaryWriter` primitives, `Compressor` abstraction (`flate2`, zip-bomb limits), `ProtocolSchema`-driven `NetFields` `BitArray` deltas, `NetRoot` XML DOM (`quick-xml`, anti-XXE), `ChatMessage` (automatic Cyrillic → `LanguageCode::Ru`), SMAPI `ModContext (255)` / `ModMessage (254)`, `.vcap` capture format, and `MockClient`. |
 | `valleyd-world` | `sdv-protocol` | Authoritative world state, virtual system host, dynamic lobby/session management, `O(k)` per-location AOI router and interior instances, `WorldClock`, AFK-resilient day-sync coordinator, incoming delta validation and corrective rollbacks, `StorageBackend` (`sqlx`: SQLite + PostgreSQL), intraday autosave, starter world generator, and local `<SaveGame>` XML importer. |
 | `valleyd-plugin` | `valleyd-world`, `sdv-protocol` | Universal server-side Plugin API v1: declarative manifests, dependency-ordered lifecycle, 6-priority `EventBus` (`Cancel`/`Modify`/`Monitor`), `WorldEventBridge`, typed `CommandRegistry`, hierarchical `PermissionProvider`, virtual-time `PluginScheduler`, isolated KV/PDC `PluginStorage`, and post-validation SMAPI `CustomChannelRegistry`. |
@@ -54,8 +54,8 @@ Wire-level Stardew Valley 1.6.15 details that still require confirmation against
 
 `valleyd-api` has no direct access to UDP sockets or world locks. Requests flow through a bounded `ControlClient` / `ControlReceiver` channel with explicit backpressure (`503`) and timeouts (`504`), while telemetry and logs fan out through a bounded `StreamHub` broadcast channel.
 
-## Clean-Room & Safety Invariants
+## Asset & Safety Invariants
 
-- **Strict clean-room boundary:** no copyrighted game binaries (`.dll`, `.xnb`, `.exe`, `.pdb`), decompiled source code, save files, local databases (`.sqlite`, `.db`), raw packet captures (`.pcap`, `.vcap`), or extracted `protocol_*.json` files may exist in the repository. Local schema extraction is performed on the user's own licensed installation via `tools/schema-extractor` into gitignored paths.
+- **No game assets or decompiled code:** no copyrighted game binaries (`.dll`, `.xnb`, `.exe`, `.pdb`), decompiled source code, save files, local databases (`.sqlite`, `.db`), raw packet captures (`.pcap`, `.vcap`), or extracted `protocol_*.json` files may exist in the repository. Local schema extraction is performed on the user's own licensed installation via `tools/schema-extractor` into gitignored paths.
 - **Automated enforcement:** `crates/valleyd-server/tests/workspace_invariants.rs` verifies the crate dependency graph, `[lints] workspace = true` inheritance for every workspace crate, and clean-room filesystem/git rules on every test run.
 - **Memory & panic safety:** `#![forbid(unsafe_code)]` is enabled workspace-wide, and `.unwrap()`, `.expect()`, `panic!()`, `todo!()`, `unimplemented!()`, `unreachable!()`, `dbg!()`, and `std::process::exit()` are denied outside tests via `[workspace.lints.clippy]`.
