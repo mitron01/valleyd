@@ -30,6 +30,10 @@ tokio = { workspace = true, features = ["rt", "rt-multi-thread", "macros", "time
 name = "udp_loopback"
 required-features = ["tokio-udp"]
 
+[[example]]
+name = "interop_peer"
+required-features = ["tokio-udp"]
+
 [package.metadata.docs.rs]
 all-features = true
 

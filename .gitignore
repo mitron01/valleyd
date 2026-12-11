@@ -9,6 +9,8 @@
 tools/schema-extractor/bin/
 tools/schema-extractor/obj/
 tools/schema-extractor/out/
+tools/lidgren-interop/csharp/bin/
+tools/lidgren-interop/csharp/obj/
 
 # Clean-room guardrails: NEVER commit game binaries, assets, decompiled code, saves, or raw captures
 *.dll

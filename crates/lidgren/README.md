@@ -16,6 +16,8 @@ Tested on UDP loopback in both directions against unmodified C# `Lidgren.Network
 - `ExpandMTURequest` (`140`) / `ExpandMTUSuccess` (`141`) negotiation
 - Graceful `Disconnect` (`135`)
 
+Reproducible harness: [`tools/lidgren-interop/`](https://github.com/mitron01/valleyd/tree/main/tools/lidgren-interop).
+
 ## Implemented subset
 
 - 5-byte frame framing and multi-frame UDP datagrams (`DEFAULT_MTU = 1200`, `DEFAULT_MAX_RECEIVE_MTU = 1408`, bit-exact `payload_bit_len`, lossless `NetMessageType::Unknown(u8)`)

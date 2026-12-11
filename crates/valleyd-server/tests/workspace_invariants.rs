@@ -53,6 +53,8 @@ const IGNORED_WALK_PREFIXES: &[&str] = &[
     "tools/schema-extractor/bin",
     "tools/schema-extractor/obj",
     "tools/schema-extractor/out",
+    "tools/lidgren-interop/csharp/bin",
+    "tools/lidgren-interop/csharp/obj",
 ];
 
 struct WorkspacePackage {
