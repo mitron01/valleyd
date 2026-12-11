@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTDOCFLAGS: -D warnings
+
+jobs:
+  linux-ci:
+    name: Linux Check, Deny & Secrets
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-nextest and cargo-deny
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest,cargo-deny
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run clippy
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Run tests (nextest)
+        run: cargo nextest run --workspace --all-features --no-tests=warn --hide-progress-bar
+
+      - name: Run doctests
+        run: cargo test --workspace --all-features --doc
+
+      - name: Build docs
+        run: cargo doc --workspace --no-deps --all-features
+
+      - name: Run cargo-deny
+        run: cargo deny check -A license-not-encountered
+
+      - name: Scan secrets (gitleaks)
+        run: |
+          set -euo pipefail
+          GITLEAKS_VERSION="8.24.3"
+          curl -fsSL "https://github.com/zricethezav/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \
+            | tar -xz -C "${RUNNER_TEMP}" gitleaks
+          "${RUNNER_TEMP}/gitleaks" git --redact --verbose --no-banner
+
+  windows-check:
+    name: Windows Lint, Test & Doc
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run clippy on Windows
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+      - name: Run tests on Windows
+        run: cargo test --workspace --all-features
+
+      - name: Build docs on Windows
+        run: cargo doc --workspace --no-deps --all-features

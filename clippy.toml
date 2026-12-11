@@ -1,0 +1,34 @@
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
+allow-dbg-in-tests = true
+too-many-lines-threshold = 100
+cognitive-complexity-threshold = 25
+doc-valid-idents = [
+    "Stardew",
+    "Lidgren",
+    "SMAPI",
+    "Netcode",
+    "BitArray",
+    "NetFields",
+    "NetRoot",
+    "AOI",
+    "SQLite",
+    "MITM",
+    "UDP",
+    "MTU",
+    "ACK",
+    "LEB128",
+    "VCAP",
+    "TOML",
+    "JSON",
+    "XML",
+    "LAN",
+    "AFK",
+    "CLI",
+    "API",
+    "RP",
+    "DoS",
+    "OOM",
+    "..",
+]

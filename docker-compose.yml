@@ -1,0 +1,49 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-valleyd}
+      POSTGRES_USER: ${POSTGRES_USER:-valleyd}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-valleyd} -d ${POSTGRES_DB:-valleyd}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+
+  valleyd:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      # Stardew Valley 1.6.15 LAN UDP port
+      - "${VALLEYD_UDP_PORT:-24642}:24642/udp"
+      # Control API bound strictly to host loopback by default (place behind TLS reverse proxy if exposed)
+      - "127.0.0.1:${VALLEYD_API_PORT:-8080}:8080/tcp"
+    environment:
+      VALLEYD_SERVER_NAME: ${VALLEYD_SERVER_NAME:-valleyd}
+      VALLEYD_WORLD_ID: ${VALLEYD_WORLD_ID:-default}
+      VALLEYD_SMAPI_POLICY: ${VALLEYD_SMAPI_POLICY:-allow_smapi}
+      VALLEYD_STORAGE_DRIVER: postgres
+      VALLEYD_STORAGE_POSTGRES_URL: postgres://${POSTGRES_USER:-valleyd}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-valleyd}
+      VALLEYD_API_ENABLED: ${VALLEYD_API_ENABLED:-true}
+      VALLEYD_API_BIND_ADDR: 0.0.0.0:8080
+      VALLEYD_API_ALLOW_NON_LOOPBACK: "true"
+      VALLEYD_API_STATIC_TOKEN: ${VALLEYD_API_STATIC_TOKEN:-}
+      VALLEYD_LOG_LEVEL: ${VALLEYD_LOG_LEVEL:-info}
+      VALLEYD_LOG_FORMAT: ${VALLEYD_LOG_FORMAT:-json}
+      VALLEYD_CONSOLE_ENABLED: "false"
+    volumes:
+      - valleyd_data:/var/lib/valleyd
+
+volumes:
+  postgres_data:
+  valleyd_data:

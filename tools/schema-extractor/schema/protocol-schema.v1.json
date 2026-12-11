@@ -1,0 +1,261 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://valleyd.local/schemas/protocol-schema.v1.json",
+  "title": "valleyd ProtocolSchema v1",
+  "description": "Declarative protocol metadata extracted by tools/schema-extractor from a local Stardew Valley installation for crates/sdv-protocol ProtocolSchema.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "extractorVersion",
+    "extractedAtUtc",
+    "source",
+    "lidgren",
+    "multiplayer",
+    "netCompression",
+    "netFields",
+    "diagnostics"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "integer",
+      "const": 1
+    },
+    "extractorVersion": {
+      "type": "string",
+      "minLength": 1
+    },
+    "extractedAtUtc": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "assemblyName",
+        "assemblyVersion",
+        "targetFramework",
+        "gameVersion",
+        "protocolVersion",
+        "protocolVersionSource"
+      ],
+      "properties": {
+        "assemblyName": { "type": "string" },
+        "assemblyVersion": { "type": ["string", "null"] },
+        "targetFramework": { "type": ["string", "null"] },
+        "gameVersion": { "type": ["string", "null"] },
+        "protocolVersion": { "type": ["string", "null"] },
+        "protocolVersionSource": { "type": ["string", "null"] }
+      }
+    },
+    "lidgren": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assemblyFound", "assemblyVersion", "netMessageTypes"],
+      "properties": {
+        "assemblyFound": { "type": "boolean" },
+        "assemblyVersion": { "type": ["string", "null"] },
+        "netMessageTypes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/enumEntry" }
+        }
+      }
+    },
+    "multiplayer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["typeName", "constants", "languageCodes"],
+      "properties": {
+        "typeName": { "type": ["string", "null"] },
+        "constants": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/constantEntry" }
+        },
+        "languageCodes": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/enumEntry" }
+        }
+      }
+    },
+    "netCompression": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fieldOwner",
+        "fieldName",
+        "declaredType",
+        "assignedConcreteType",
+        "implementations"
+      ],
+      "properties": {
+        "fieldOwner": { "type": ["string", "null"] },
+        "fieldName": { "type": ["string", "null"] },
+        "declaredType": { "type": ["string", "null"] },
+        "assignedConcreteType": { "type": ["string", "null"] },
+        "implementations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["typeName", "baseType", "interfaces", "constants", "methods"],
+            "properties": {
+              "typeName": { "type": "string" },
+              "baseType": { "type": ["string", "null"] },
+              "interfaces": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "constants": {
+                "type": "array",
+                "items": { "$ref": "#/$defs/constantEntry" }
+              },
+              "methods": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["name", "signature", "calledMembers", "intLiterals", "stringLiterals"],
+                  "properties": {
+                    "name": { "type": "string" },
+                    "signature": { "type": "string" },
+                    "calledMembers": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    },
+                    "intLiterals": {
+                      "type": "array",
+                      "items": { "type": "integer" }
+                    },
+                    "stringLiterals": {
+                      "type": "array",
+                      "items": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "netFields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "typeName",
+          "baseType",
+          "netFieldsMember",
+          "extractionMethod",
+          "inheritanceChain",
+          "registeredFields",
+          "declaredNetFields",
+          "warnings"
+        ],
+        "properties": {
+          "typeName": { "type": "string" },
+          "baseType": { "type": ["string", "null"] },
+          "netFieldsMember": { "type": ["string", "null"] },
+          "extractionMethod": {
+            "type": "string",
+            "enum": ["il:initNetFields", "il:ctor", "none"]
+          },
+          "inheritanceChain": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "registeredFields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "index",
+                "name",
+                "memberName",
+                "declaringType",
+                "netType",
+                "valueType",
+                "resolution",
+                "sourceMethod"
+              ],
+              "properties": {
+                "index": { "type": "integer", "minimum": 0 },
+                "name": { "type": "string" },
+                "memberName": { "type": ["string", "null"] },
+                "declaringType": { "type": ["string", "null"] },
+                "netType": { "type": ["string", "null"] },
+                "valueType": { "type": ["string", "null"] },
+                "resolution": {
+                  "type": "string",
+                  "enum": ["Field", "NestedField", "PropertyGetter", "Unresolved"]
+                },
+                "sourceMethod": { "type": "string" }
+              }
+            }
+          },
+          "declaredNetFields": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["memberName", "declaringType", "netType", "valueType"],
+              "properties": {
+                "memberName": { "type": "string" },
+                "declaringType": { "type": "string" },
+                "netType": { "type": "string" },
+                "valueType": { "type": ["string", "null"] }
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": { "type": "string" }
+          }
+        }
+      }
+    },
+    "diagnostics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["warnings", "assembliesLoaded"],
+      "properties": {
+        "warnings": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "assembliesLoaded": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    }
+  },
+  "$defs": {
+    "enumEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value"],
+      "properties": {
+        "name": { "type": "string" },
+        "value": { "type": "integer" }
+      }
+    },
+    "constantEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "value", "clrType", "source"],
+      "properties": {
+        "name": { "type": "string" },
+        "value": { "type": "integer" },
+        "clrType": { "type": "string" },
+        "source": {
+          "type": "string",
+          "enum": ["literal", "static_init_il"]
+        }
+      }
+    }
+  }
+}

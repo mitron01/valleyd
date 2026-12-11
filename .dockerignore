@@ -1,0 +1,37 @@
+# Build and VCS metadata
+.git/
+.github/
+target/
+docs/
+tools/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Clean-room guardrails (never bundle game assets, dumps, saves, or local DBs)
+*.dll
+*.xnb
+*.exe
+*.pdb
+*.pcap
+*.pcapng
+*.vcap
+*.dmp
+*.sav
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+*.db-wal
+*.db-shm
+dumps/
+captures/
+saves/
+decompiled/
+extracted/
+local-data/
+protocol_*.json

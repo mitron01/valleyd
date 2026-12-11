@@ -1,0 +1,65 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lidgren",
+    "crates/sdv-protocol",
+    "crates/valleyd-proxy",
+    "crates/valleyd-world",
+    "crates/valleyd-plugin",
+    "crates/valleyd-api",
+    "crates/valleyd-server",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+repository = "https://github.com/mitron01/valleyd"
+
+[workspace.dependencies]
+lidgren = { path = "crates/lidgren" }
+sdv-protocol = { path = "crates/sdv-protocol" }
+valleyd-world = { path = "crates/valleyd-world" }
+valleyd-plugin = { path = "crates/valleyd-plugin" }
+valleyd-api = { path = "crates/valleyd-api" }
+anyhow = "1.0"
+argon2 = { version = "0.6", default-features = false, features = ["alloc", "getrandom", "password-hash", "zeroize"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "matched-path", "query", "tokio", "tracing", "ws"] }
+bytes = "1.10"
+clap = { version = "4.5", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
+flate2 = { version = "1.1", default-features = false, features = ["rust_backend"] }
+metrics = "0.25"
+metrics-exporter-prometheus = { version = "0.19", default-features = false }
+thiserror = "2.0"
+tokio = { version = "1.45", default-features = false }
+tower-http = { version = "0.7", default-features = false, features = ["cors", "limit", "set-header", "trace"] }
+tracing = { version = "0.1", default-features = false, features = ["std"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "json"] }
+proptest = "1.6"
+quick-xml = { version = "0.42", default-features = false }
+serde = { version = "1.0", default-features = false, features = ["std", "derive"] }
+serde_json = "1.0"
+sqlx = { version = "0.9", default-features = false, features = ["postgres", "sqlite", "runtime-tokio", "migrate", "tls-rustls-ring-native-roots"] }
+tempfile = "3.20"
+toml = "1.2"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+missing_docs = "warn"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+exit = "deny"
+too_many_lines = "warn"
+cognitive_complexity = "warn"
+doc_markdown = "warn"
+
+[profile.dev.package."*"]
+opt-level = 2

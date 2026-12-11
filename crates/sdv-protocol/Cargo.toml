@@ -1,0 +1,22 @@
+[package]
+name = "sdv-protocol"
+description = "Clean-room Stardew Valley 1.6.15 wire protocol, Netcode, chat, and SMAPI codecs."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[dependencies]
+bytes.workspace = true
+flate2.workspace = true
+quick-xml.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

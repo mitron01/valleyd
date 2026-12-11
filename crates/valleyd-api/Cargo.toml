@@ -1,0 +1,29 @@
+[package]
+name = "valleyd-api"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+description = "Isolated HTTP REST + WebSocket Control API, RBAC auth, OpenAPI 3.1, and Prometheus metrics for valleyd"
+
+[dependencies]
+argon2.workspace = true
+axum.workspace = true
+metrics.workspace = true
+metrics-exporter-prometheus.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio = { workspace = true, features = ["macros", "net", "rt", "sync", "time"] }
+tower-http.workspace = true
+tracing.workspace = true
+valleyd-plugin.workspace = true
+valleyd-world.workspace = true
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["io-util", "macros", "net", "rt-multi-thread", "sync", "time"] }
+tracing-subscriber.workspace = true
+
+[lints]
+workspace = true

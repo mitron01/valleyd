@@ -1,0 +1,38 @@
+[package]
+name = "valleyd-server"
+description = "Standalone clean-room Stardew Valley 1.6.15 dedicated server binary."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+repository.workspace = true
+
+[lib]
+name = "valleyd_server"
+path = "src/lib.rs"
+
+[[bin]]
+name = "valleyd"
+path = "src/main.rs"
+
+[dependencies]
+anyhow.workspace = true
+bytes.workspace = true
+clap.workspace = true
+lidgren.workspace = true
+sdv-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio = { workspace = true, features = ["io-std", "io-util", "macros", "net", "rt", "rt-multi-thread", "signal", "sync", "time"] }
+toml.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+valleyd-api.workspace = true
+valleyd-plugin.workspace = true
+valleyd-world.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

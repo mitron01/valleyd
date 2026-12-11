@@ -1,0 +1,19 @@
+pre-commit:
+  parallel: true
+  jobs:
+    - name: gitleaks
+      run: gitleaks git --pre-commit --staged --redact --verbose --no-banner
+
+    - name: rust-fmt-check
+      glob: "*.rs"
+      run: cargo fmt --all -- --check
+
+    - name: rust-clippy
+      glob: "{*.rs,Cargo.toml,clippy.toml}"
+      run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+
+pre-push:
+  parallel: true
+  jobs:
+    - name: rust-nextest
+      run: cargo nextest run --workspace --all-features --no-tests=warn --hide-progress-bar

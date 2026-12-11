@@ -1,0 +1,37 @@
+# Build & local environment
+/target/
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# Local .NET tool build/output artifacts
+tools/schema-extractor/bin/
+tools/schema-extractor/obj/
+tools/schema-extractor/out/
+
+# Clean-room guardrails: NEVER commit game binaries, assets, decompiled code, saves, or raw captures
+*.dll
+*.xnb
+*.exe
+*.pdb
+*.pcap
+*.pcapng
+*.vcap
+*.dmp
+*.sav
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+*.db
+*.db-wal
+*.db-shm
+dumps/
+captures/
+saves/
+decompiled/
+extracted/
+local-data/
+protocol_*.json

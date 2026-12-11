@@ -1,0 +1,8 @@
+<Project>
+  <PropertyGroup>
+    <!-- Keep all test build outputs inside gitignored & workspace_invariants-ignored bin/ and obj/ -->
+    <BaseIntermediateOutputPath>..\..\obj\tests\</BaseIntermediateOutputPath>
+    <MSBuildProjectExtensionsPath>$(BaseIntermediateOutputPath)</MSBuildProjectExtensionsPath>
+    <BaseOutputPath>..\..\bin\tests\</BaseOutputPath>
+  </PropertyGroup>
+</Project>

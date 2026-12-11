@@ -1,0 +1,98 @@
+# valleyd server configuration example (`server.toml`)
+# Every option below can also be overridden via `VALLEYD_*` environment variables.
+# Validate before starting with: `valleyd check-config --config server.toml`
+
+[server]
+name = "valleyd"
+world_id = "default"
+protocol_version = "1.6.15"
+# Optional path to a locally extracted `protocol_1.6.15.json` from `tools/schema-extractor`.
+# When omitted, valleyd uses its built-in clean-room offline schema.
+# schema_path = "protocol_1.6.15.json"
+auto_init_world = true
+auto_init_preset = "standard_valley" # "minimal" | "standard_valley"
+tick_rate_hz = 20                    # 10..=120
+shutdown_warning_message = "Server is shutting down. Saving world..."
+shutdown_grace_ms = 1000             # 0..=60000
+
+[network]
+bind_addr = "0.0.0.0:24642"
+initial_mtu = 1200
+max_connections = 128
+max_pending_handshakes = 32
+ping_interval_ms = 4000
+connection_timeout_ms = 25000
+compression_enabled = true
+compression_codec = "zlib"           # "none" | "zlib" | "gzip" | "raw_deflate"
+compression_threshold_bytes = 1024
+
+[world]
+max_players = 100
+max_lobby_sessions = 200
+lobby_timeout_ms = 45000
+ten_minute_tick_ms = 7000
+auto_pause_when_empty = true
+sleep_threshold_percent = 100
+day_sync_timeout_ms = 15000
+max_interior_instances = 512
+spawn_location = "Farm"
+separate_wallets = true
+starting_money = 500
+
+[smapi]
+# Admission policy: "vanilla_only" | "allow_smapi" | "require_mods"
+policy = "allow_smapi"
+required_mods = []
+# Example for `policy = "require_mods"`:
+# [[smapi.required_mods]]
+# id = "Pathoschild.ContentPatcher"
+# version = "2.4.0"
+
+[storage]
+# Driver: "sqlite" (zero-config single file) | "postgres" (production pool)
+driver = "sqlite"
+sqlite_path = "data/world.db"
+sqlite_in_memory = false
+sqlite_max_connections = 4
+sqlite_busy_timeout_ms = 5000
+# For PostgreSQL, set driver = "postgres" and provide postgres_url via env (`VALLEYD_STORAGE_POSTGRES_URL`):
+# postgres_url = "postgres://valleyd:password@127.0.0.1:5432/valleyd"
+postgres_max_connections = 16
+postgres_min_connections = 1
+postgres_acquire_timeout_ms = 10000
+
+[storage.autosave]
+enabled = true
+interval_ms = 180000                 # Intraday autosave every 3 minutes
+save_on_day_change = true
+save_on_shutdown = true
+skip_when_clean = true
+
+[api]
+enabled = true
+# Bound strictly to loopback by default (`FR-09.1`).
+bind_addr = "127.0.0.1:8080"
+# Must be explicitly `true` before binding to any non-loopback address (place behind TLS reverse proxy).
+allow_non_loopback = false
+request_timeout_ms = 5000
+control_queue_capacity = 256
+stream_capacity = 1024
+max_body_bytes = 65536
+max_ws_connections = 64
+require_auth_for_metrics = true
+enable_openapi = true
+allowed_origins = []
+session_ttl_secs = 3600
+max_active_sessions = 256
+login_max_attempts_per_window = 10
+login_window_secs = 60
+max_concurrent_argon2_ops = 4
+admins = []
+static_tokens = []
+
+[logging]
+level = "info"
+format = "text"                      # "text" | "json"
+
+[console]
+enabled = true
